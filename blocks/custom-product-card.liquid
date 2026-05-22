@@ -1,0 +1,360 @@
+{% liquid
+
+assign product = block.settings.product
+
+assign custom_image = block.settings.custom_image
+
+assign card_image = custom_image | default: product.featured_media
+
+-%}
+
+
+
+<style>
+
+.custom-card-{{ block.id }} {
+
+position: relative;
+
+width: 100%;
+
+height: {{ block.settings.card_height }}px;
+
+border-radius: {{ block.settings.border_radius }}px;
+
+overflow: hidden;
+
+display: flex;
+
+text-decoration: none;
+
+transition: all 0.3s ease;
+
+
+/* FUNDO DA SEÇÃO COM OPACIDADE */
+
+background-color: {{ block.settings.bg_color | color_modify: 'alpha', block.settings.bg_opacity }};
+
+
+/* ALINHAMENTO DO TEXTO */
+
+{% case block.settings.text_position %}
+
+{% when 'top_left' %}
+
+align-items: flex-start; justify-content: flex-start;
+
+{% when 'top_right' %}
+
+align-items: flex-start; justify-content: flex-end;
+
+{% when 'center_top' %}
+
+align-items: flex-start; justify-content: center;
+
+{% when 'center_middle' %}
+
+align-items: center; justify-content: center;
+
+{% when 'bottom_left' %}
+
+align-items: flex-end; justify-content: flex-start;
+
+{% when 'bottom_right' %}
+
+align-items: flex-end; justify-content: flex-end;
+
+{% endcase %}
+
+}
+
+
+
+@media (max-width: 767px) {
+
+.custom-card-{{ block.id }} { height: {{ block.settings.card_height_mobile }}px; max-width: {% if block.settings.card_width_mobile == 100 %}300px{% else %}{{ block.settings.card_width_mobile }}%{% endif %} !important; }
+
+}
+
+
+
+/* POSICIONAMENTO DA IMAGEM */
+
+.custom-card-{{ block.id }} .bg-image {
+
+position: absolute;
+
+z-index: 1;
+
+width: {{ block.settings.img_width }}%;
+
+height: {{ block.settings.img_height }}%;
+
+object-fit: {{ block.settings.image_fit }};
+
+transition: transform 0.8s ease;
+
+top: 80%!important;
+
+margin-top: -40px;
+
+
+{% case block.settings.img_position %}
+
+{% when 'left' %} top: 50%; left: 0; transform: translateY(-50%);
+
+{% when 'center' %} top: 50%; left: 50%; transform: translate(-50%, -50%);
+
+{% when 'right' %} top: 50%; right: 0; transform: translateY(-50%);
+
+{% endcase %}
+
+}
+
+
+
+.custom-card-{{ block.id }}:hover .bg-image {
+
+transform: {% if block.settings.img_position == 'center' %} translate(-50%, -50%) {% else %} translateY(-50%) {% endif %} scale(1.05);
+
+}
+
+
+
+.custom-card-{{ block.id }} .info-overlay {
+
+position: relative;
+
+z-index: 2;
+
+width: 100%;
+
+box-sizing: border-box;
+
+padding: 60px clamp(10px, 8%, 100px) 20px clamp(10px, 8%, 100px);
+
+text-align: {{ block.settings.text_align_content }};
+
+max-width: 100%;
+
+}
+
+
+
+.custom-card-{{ block.id }} .product-name {
+
+margin: 0;
+
+font-size: {{ block.settings.title_size }}px;
+
+color: {{ block.settings.text_color }};
+
+font-weight: 300;
+
+white-space: nowrap;
+
+}
+
+
+
+.custom-card-{{ block.id }} .product-price {
+
+display: block;
+
+margin-top: 5px;
+
+font-size: {{ block.settings.price_size }}px;
+
+color: {{ block.settings.text_color }};
+
+text-align: center;
+
+font-family: Georgia;
+
+white-space: nowrap;
+
+}
+
+a.custom-card-AL0dDS0c4eThGVFc4O__custom_product_card_zcyMqq {
+width: 300px;
+}
+
+</style>
+
+
+
+<a href="{{ product.url }}" class="custom-card-{{ block.id }}" style="max-width: {% if block.settings.card_width == 100 %}300px{% else %}{{ block.settings.card_width }}%{% endif %};">
+
+{% if card_image != blank %}
+
+<img src="{{ card_image | image_url: width: 1400 }}" alt="{{ product.title }}" class="bg-image">
+
+{% endif %}
+
+
+
+<div class="info-overlay">
+
+<h3 class="product-name">{{ product.title | default: "Produto Exemplo" }}</h3>
+
+<span class="product-price">{{ product.price | money }}</span>
+
+</div>
+
+</a>
+
+
+
+{% schema %}
+
+{
+
+"name": "Card Sooh Ultimate",
+
+"settings": [
+
+{ "type": "product", "id": "product", "label": "Produto" },
+
+{ "type": "image_picker", "id": "custom_image", "label": "Foto do Produto" },
+
+{
+
+"type": "header",
+
+"content": "Fundo da Seção (Background)"
+
+},
+
+{ "type": "color", "id": "bg_color", "label": "Cor do Fundo", "default": "#000000" },
+
+{ "type": "range", "id": "bg_opacity", "label": "Opacidade do Fundo", "min": 0, "max": 1, "step": 0.1, "default": 1 },
+
+{
+
+"type": "header",
+
+"content": "Ajuste da Imagem"
+
+},
+
+{ "type": "range", "id": "img_width", "label": "Largura da Foto (%)", "min": 10, "max": 100, "step": 1, "default": 100 },
+
+{ "type": "range", "id": "img_height", "label": "Altura da Foto (%)", "min": 10, "max": 100, "step": 1, "default": 100 },
+
+{
+
+"type": "select",
+
+"id": "img_position",
+
+"label": "Posição da Imagem no Card",
+
+"options": [
+
+{ "value": "left", "label": "Esquerda" },
+
+{ "value": "center", "label": "Centro" },
+
+{ "value": "right", "label": "Direita" }
+
+],
+
+"default": "center"
+
+},
+
+{ "type": "select", "id": "image_fit", "label": "Ajuste", "options": [ { "value": "cover", "label": "Preencher" }, { "value": "contain", "label": "Conter" } ], "default": "cover" },
+
+{
+
+"type": "header",
+
+"content": "Posicionamento do Texto"
+
+},
+
+{
+
+"type": "select",
+
+"id": "text_position",
+
+"label": "Onde o texto fica?",
+
+"options": [
+
+{ "value": "top_left", "label": "Superior Esquerda" },
+
+{ "value": "center_top", "label": "Superior Centralizado" },
+
+{ "value": "top_right", "label": "Superior Direita" },
+
+{ "value": "center_middle", "label": "Centralizado Meio" },
+
+{ "value": "bottom_left", "label": "Inferior Esquerda" },
+
+{ "value": "bottom_right", "label": "Inferior Direita" }
+
+],
+
+"default": "bottom_left"
+
+},
+
+{
+
+"type": "select",
+
+"id": "text_align_content",
+
+"label": "Alinhamento das Linhas",
+
+"options": [
+
+{ "value": "left", "label": "Esquerda" },
+
+{ "value": "center", "label": "Centro" },
+
+{ "value": "right", "label": "Direita" }
+
+],
+
+"default": "left"
+
+},
+
+{ "type": "range", "id": "text_padding", "label": "Margem Interna", "min": 0, "max": 150, "step": 2, "default": 40 },
+
+{
+
+"type": "header",
+
+"content": "Estilo de Tipografia"
+
+},
+
+{ "type": "color", "id": "text_color", "label": "Cor do Texto", "default": "#ffffff" },
+
+{ "type": "range", "id": "title_size", "label": "Tamanho Título", "min": 10, "max": 110, "step": 1, "default": 24 },
+
+{ "type": "range", "id": "price_size", "label": "Tamanho Preço", "min": 10, "max": 50, "step": 1, "default": 18 },
+
+{ "type": "header", "content": "Dimensões do Card" },
+
+{ "type": "range", "id": "card_height", "label": "Altura Desktop (px)", "min": 200, "max": 1000, "step": 10, "default": 600 },
+
+{ "type": "range", "id": "card_height_mobile", "label": "Altura Mobile (px)", "min": 100, "max": 800, "step": 10, "default": 450 },
+
+{ "type": "range", "id": "card_width", "label": "Largura Desktop (100=padrão 300px)", "min": 10, "max": 100, "step": 1, "default": 100 },
+
+{ "type": "range", "id": "card_width_mobile", "label": "Largura Mobile (100=padrão 300px)", "min": 10, "max": 100, "step": 1, "default": 100 },
+
+{ "type": "range", "id": "border_radius", "label": "Arredondar Card", "min": 0, "max": 100, "step": 1, "default": 0 }
+
+],
+
+"presets": [ { "name": "Card Sooh Ultimate" } ]
+
+}
+
+{% endschema %}

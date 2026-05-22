@@ -1,0 +1,193 @@
+{{ 'solene-main-product.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+  assign featured_media = product.featured_media
+-%}
+
+<section id="SoleneProductSection" class="solene-product" data-section-id="{{ section.id }}">
+  <div class="solene-product__sticky-header" id="SoleneStickyHeader">
+    <div class="sticky-header__container">
+      <div class="sticky-header__left">
+        <img id="StickyThumb" src="{{ current_variant.featured_media | default: featured_media | image_url: width: 100 }}" alt="" width="50" height="60">
+        <div class="sticky-header__info">
+          <span class="sticky-header__title">{{ product.title }}</span>
+          <span class="sticky-header__variant" id="StickyVariantTitle">{{ current_variant.title | upcase }}</span>
+        </div>
+      </div>
+      <div class="sticky-header__right">
+        <span class="sticky-header__price" id="StickyPrice">{{ current_variant.price | money }}</span>
+        <button type="button" class="solene-buy-button" onclick="document.getElementById('SoleneMainButton').click()">ADD TO CART</button>
+        <div class="solene-wishlist-wrapper">
+          <xb-wishlist-button 
+            xb-product-id="{{ product.id }}" 
+            xb-variant-id="{{ current_variant.id }}" 
+            xb-title="{{ product.title | escape }}" 
+            xb-handle="{{ product.handle }}" 
+            xb-price="{{ current_variant.price | money_without_currency }}" 
+            xb-count="0"></xb-wishlist-button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="solene-product__container">
+    <div class="solene-product__gallery-column">
+      <div class="solene-product__gallery-list">
+        {%- for media in product.media -%}
+          {%- assign alt_text = media.alt | downcase -%}
+          {%- if alt_text contains 'model' -%}
+            <div class="solene-product__media-item" data-media-id="{{ media.id }}" data-color-alt="{{ media.alt | escape }}">
+              {%- if media.media_type == 'image' -%}
+                <img src="{{ media | image_url: width: 1500 }}" alt="{{ media.alt | escape }}" loading="lazy" width="800" height="1200">
+              {%- elsif media.media_type == 'video' or media.media_type == 'external_video' -%}
+                {{ media | video_tag: controls: true, autoplay: true, loop: true, class: 'solene-product__video' }}
+              {%- endif -%}
+            </div>
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+      <div id="SoleneGalleryCounter" class="solene-gallery-counter"></div>
+    </div>
+
+    <div class="solene-product__info-column">
+      <div class="solene-product__info-sticky">
+        <header class="solene-product__header">
+          <h1 class="solene-product__title">{{ product.title }}</h1>
+          <div class="solene-product__meta">
+            <div class="solene-product__variant-label">
+              <span class="label-muted">EDITION</span>
+              <span id="ActiveVariantTitle">{{ current_variant.title | upcase }}</span>
+            </div>
+            <div class="solene-product__price-container" id="SolenePrice">
+              {{ current_variant.price | money }}
+            </div>
+          </div>
+        </header>
+
+        <div class="solene-product__packshot">
+          <img id="SolenePackshotImage" src="{{ current_variant.featured_media | default: featured_media | image_url: width: 1000 }}" alt="{{ product.title }}" width="500" height="600">
+        </div>
+
+        <div class="solene-product__selectors">
+          <div class="variant-swatches-wrapper">
+            <button type="button" class="swatch-nav prev" id="SwatchPrev" aria-label="Anterior">
+              <svg viewBox="0 0 24 24" stroke="currentColor" fill="none"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <div class="variant-swatches-window">
+              <div class="variant-swatches" id="VariantSwatchesList">
+                {%- for variant in product.variants -%}
+                  <label class="swatch-item {% if variant == current_variant %}is-active{% endif %}" data-variant-id="{{ variant.id }}" data-variant-title="{{ variant.title | upcase }}" data-variant-price="{{ variant.price | money }}" data-variant-price-wishlist="{{ variant.price | money_without_currency }}" data-variant-image="{{ variant.featured_media | image_url: width: 600 }}">
+                    <input type="radio" name="id" value="{{ variant.id }}" {% if variant == current_variant %}checked{% endif %} style="display:none;">
+                    <div class="swatch-image">
+                      <img src="{{ variant.featured_media | image_url: width: 200 }}" alt="{{ variant.title }}" width="48" height="48" loading="lazy">
+                    </div>
+                  </label>
+                {%- endfor -%}
+              </div>
+            </div>
+            <button type="button" class="swatch-nav next" id="SwatchNext" aria-label="Próximo">
+              <svg viewBox="0 0 24 24" stroke="currentColor" fill="none"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="solene-product__buy-buttons" id="StickyBuyBar">
+          <input type="hidden" name="id" value="{{ current_variant.id }}" id="ProductVariantId">
+          
+          <div class="solene-product__quantity-selector">
+            <button type="button" class="qty-nav" id="QtyMinus">-</button>
+            <input type="number" name="quantity" id="ProductQuantity" value="1" min="1">
+            <button type="button" class="qty-nav" id="QtyPlus">+</button>
+          </div>
+
+          <button type="button" class="solene-buy-button" id="SoleneMainButton" {% unless current_variant.available %}disabled{% endunless %}>
+            <span class="button-text">
+              {%- if current_variant.available -%}
+                ADD TO CART
+              {%- else -%}
+                SOLD OUT
+              {%- endif -%}
+            </span>
+          </button>
+          
+          <div class="solene-wishlist-wrapper">
+            <xb-wishlist-button 
+              xb-product-id="{{ product.id }}" 
+              xb-variant-id="{{ current_variant.id }}" 
+              xb-title="{{ product.title | escape }}" 
+              xb-handle="{{ product.handle }}" 
+              xb-price="{{ current_variant.price | money_without_currency }}" 
+              xb-count="0"></xb-wishlist-button>
+          </div>
+        </div>
+
+        <div class="solene-product__tabs">
+          <div class="tabs-header">
+            <button type="button" class="tab-link is-active" data-tab="description">DESCRIPTION</button>
+            <button type="button" class="tab-link" data-tab="details">DETAILS</button>
+            <button type="button" class="tab-link" data-tab="materials">MATERIALS</button>
+            <button type="button" class="tab-link" data-tab="delivery">DELIVERY & RETURNS</button>
+          </div>
+          <div class="tabs-content">
+            <div class="tab-pane is-active" id="TabDescription">{{ product.description }}</div>
+            <div class="tab-pane" id="TabDetails">
+              {% if product.metafields.custom.details != blank %}
+                {{ product.metafields.custom.details | metafield_tag }}
+              {% else %}
+                <p>Italian textured calf leather. 100% cotton lining.</p>
+              {% endif %}
+            </div>
+            <div class="tab-pane" id="TabMaterials">
+              {% if product.metafields.custom.materials != blank %}
+                {{ product.metafields.custom.materials | metafield_tag }}
+              {% else %}
+                <p>Materials and composition information not provided.</p>
+              {% endif %}
+            </div>
+            <div class="tab-pane" id="TabDelivery">
+              {% if product.metafields.custom.delivery_returns != blank %}
+                {{ product.metafields.custom.delivery_returns | metafield_tag }}
+              {% else %}
+                <p>Return accepted within 14 days.</p>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="WishlistNotification" class="wishlist-notification">
+    <div class="wishlist-notification__content">
+      <div class="wishlist-notification__header">
+        <span class="wishlist-notification__icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </span>
+        <span id="WishlistNotifyMessage" class="wishlist-notification__message">ADDED TO WISHLIST</span>
+        <button type="button" class="wishlist-notification__close" id="WishlistNotificationClose">&times;</button>
+      </div>
+      <div class="wishlist-notification__body">
+        <div class="wishlist-notification__product">
+          <img id="WishlistNotifyImage" src="" alt="" width="60" height="60">
+          <div class="wishlist-notification__info">
+            <p id="WishlistNotifyTitle" class="wishlist-notification__title"></p>
+            <p id="WishlistNotifyVariant" class="wishlist-notification__variant"></p>
+          </div>
+        </div>
+        <a href="/pages/wishlist" class="wishlist-notification__link">VIEW MY LIST</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="{{ 'solene-main-product.js' | asset_url }}" defer="defer"></script>
+
+{% schema %}
+{
+  "name": "Solene Main Product",
+  "settings": [],
+  "presets": [{"name": "Solene Main Product"}]
+}
+{% endschema %}

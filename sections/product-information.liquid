@@ -1,0 +1,439 @@
+<script type="application/ld+json">
+  {{ closest.product | structured_data }}
+</script>
+
+{% capture media_gallery %}
+  {%- content_for 'block',
+    type: '_product-media-gallery',
+    id: 'media-gallery',
+    closest.product: closest.product
+  -%}
+{% endcapture %}
+
+{% capture product_details %}
+  {% content_for 'block',
+    type: '_product-details',
+    id: 'product-details',
+    closest.product: closest.product
+  %}
+{% endcapture %}
+
+{% capture additional_blocks %}
+  {% content_for 'blocks' %}
+{% endcapture %}
+
+{% if section.settings.enable_sticky_add_to_cart %}
+  {% liquid
+    assign current_variant = product.selected_or_first_available_variant
+    # Get the initial quantity based on quantity rules
+    assign initial_quantity = current_variant.quantity_rule.min | default: 1
+  %}
+
+  <sticky-add-to-cart
+    class="sticky-add-to-cart"
+    data-variant-available="{{ current_variant.available }}"
+    data-product-id="{{ product.id }}"
+    data-current-variant-id="{{ current_variant.id }}"
+    data-initial-quantity="{{ initial_quantity }}"
+    data-default-variant-title="{{ 'products.product.default_title' | t }}"
+  >
+    <div
+      class="sticky-add-to-cart__bar color-{{ settings.popover_color_scheme }}"
+      data-stuck="false"
+      ref="stickyBar"
+      role="region"
+      aria-label="{{ 'products.product.sticky_add_to_cart' | t }}"
+    >
+      <div class="sticky-add-to-cart__content-wrapper">
+        <div class="sticky-add-to-cart__left">
+          {% liquid
+            # Imagem Fixa Principal (Conforme solicitado)
+            assign image_to_show = product.featured_image
+          %}
+          {% if image_to_show %}
+            <div class="sticky-add-to-cart__image">
+              {% assign image_alt = image_to_show.alt | default: product.title | escape %}
+              {{
+                image_to_show
+                | image_url: width: 120
+                | image_tag:
+                  loading: 'lazy',
+                  alt: image_alt,
+                  class: 'sticky-add-to-cart__image-img',
+                  data-testid: 'sticky-product-image',
+                  srcset: null,
+                  sizes: null,
+                  ref: 'productImage'
+              }}
+            </div>
+          {% endif %}
+
+          <div class="sticky-add-to-cart__info">
+            <p class="sticky-add-to-cart__title" data-testid="sticky-product-title">
+              {{ product.title | escape }}
+            </p>
+            <div
+              class="sticky-add-to-cart__variant-row"
+              {% if product.has_only_default_variant %}
+                style="display: none;"
+              {% endif %}
+            >
+              {% unless product.has_only_default_variant %}
+                {% if current_variant != blank %}
+                  {% assign variant_title = current_variant.title | escape %}
+                {% endif %}
+                
+                {%- if current_variant.featured_image != blank -%}
+                  <div class="sticky-variant__thumbnail">
+                    {{
+                      current_variant.featured_image
+                      | image_url: width: 40
+                      | image_tag:
+                        loading: 'lazy',
+                        class: 'sticky-variant__thumbnail-img',
+                        alt: variant_title
+                    }}
+                  </div>
+                {%- endif -%}
+                
+                <span class="sticky-variant__label">EDITION {{ variant_title | upcase }}</span>
+              {% endunless %}
+            </div>
+          </div>
+        </div>
+
+        <div class="sticky-add-to-cart__right">
+          <div class="sticky-add-to-cart__price" data-testid="sticky-price-display">
+            {% render 'price', product_resource: product, show_sale_price_first: true %}
+          </div>
+
+          <div class="sticky-add-to-cart__actions">
+            <button
+              type="button"
+              class="sticky-add-to-cart__button add-to-cart-button"
+              ref="addToCartButton"
+              on:click="/handleAddToCartClick"
+              {% unless current_variant.available %}
+                disabled
+              {% endunless %}
+            >
+              <span class="add-to-cart-text__content">
+                {%- if current_variant.available -%}
+                  {{- 'products.product.add_to_cart' | t | upcase -}}
+                {%- elsif current_variant == blank -%}
+                  {{- 'products.product.unavailable' | t | upcase -}}
+                {%- else -%}
+                  {{- 'products.product.sold_out' | t | upcase -}}
+                {%- endif -%}
+              </span>
+            </button>
+
+            {% comment %} Botão de Wishlist - Estilo Polène {% endcomment %}
+            <button type="button" class="sticky-add-to-cart__wishlist" aria-label="Add to wishlist">
+              <span class="svg-wrapper">
+                {{- 'icon-heart.svg' | inline_asset_content -}}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sticky-add-to-cart>
+{% endif %}
+
+{% render 'product-information-content',
+  product_media_size: closest.product.media.size,
+  section_id: section.id,
+  settings: section.settings,
+  media_gallery: media_gallery,
+  product_details: product_details,
+  additional_blocks: additional_blocks
+%}
+
+{% stylesheet %}
+  :root {
+    --polene-bg: #f9f9f9;
+    --polene-text: #000000;
+    --polene-border: #e8e8e8;
+  }
+
+  .sticky-add-to-cart__bar {
+    position: fixed;
+    top: 0; /* POSIÇÃO NO TOPO IGUAL POLÈNE */
+    left: 0;
+    width: 100%;
+    z-index: 1000;
+    background: var(--polene-bg);
+    border-bottom: 1px solid var(--polene-border);
+    padding: 12px 0;
+    opacity: 0;
+    transform: translateY(-100%);
+    transition: transform 0.4s ease, opacity 0.3s ease;
+    display: block;
+  }
+
+  .sticky-add-to-cart__bar[data-stuck='true'] {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  .sticky-add-to-cart__content-wrapper {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+  }
+
+  /* Lado Esquerdo: Imagem + Títulos */
+  .sticky-add-to-cart__left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    flex: 1;
+  }
+
+  .sticky-add-to-cart__image {
+    width: 45px;
+    height: 45px;
+    flex-shrink: 0;
+    overflow: hidden;
+    background: #f0f0f0;
+  }
+
+  .sticky-add-to-cart__image-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .sticky-add-to-cart__info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .sticky-add-to-cart__title {
+    font-family: serif; /* Estilo elegante Polène */
+    font-size: 1.1rem;
+    margin: 0;
+    color: var(--polene-text);
+    font-weight: 400;
+  }
+
+  .sticky-add-to-cart__variant-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sticky-variant__label {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #666;
+  }
+
+  .sticky-variant__thumbnail {
+    width: 20px;
+    height: 20px;
+    border: 1px solid rgba(0,0,0,0.1);
+    overflow: hidden;
+  }
+
+  .sticky-variant__thumbnail-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Lado Direito: Preço + Botões */
+  .sticky-add-to-cart__right {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+  }
+
+  .sticky-add-to-cart__price {
+    font-size: 0.95rem;
+    font-weight: 500;
+  }
+
+  .sticky-add-to-cart__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sticky-add-to-cart__button {
+    background: var(--polene-text);
+    color: #fff;
+    border: none;
+    padding: 12px 40px;
+    cursor: pointer;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    font-weight: 600;
+    transition: opacity 0.2s ease;
+    min-width: 180px;
+  }
+
+  .sticky-add-to-cart__button:hover {
+    opacity: 0.9;
+  }
+
+  .sticky-add-to-cart__wishlist {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid var(--polene-border);
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .sticky-add-to-cart__wishlist svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* Mobile */
+  @media screen and (max-width: 749px) {
+    .sticky-add-to-cart__content-wrapper {
+      padding: 0 15px;
+    }
+    
+    .sticky-add-to-cart__image,
+    .sticky-add-to-cart__info {
+      display: none; /* Polène esconde os títulos no mobile para focar no botão */
+    }
+
+    .sticky-add-to-cart__right {
+      width: 100%;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sticky-add-to-cart__button {
+      flex: 1;
+      padding: 12px 10px;
+      min-width: 0;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:names.product_information",
+  "blocks": [
+    {
+      "type": "@app"
+    }
+  ],
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:content.layout"
+    },
+    {
+      "type": "select",
+      "id": "content_width",
+      "label": "t:settings.width",
+      "options": [
+        {
+          "value": "content-center-aligned",
+          "label": "t:options.page"
+        },
+        {
+          "value": "content-full-width",
+          "label": "t:options.full"
+        }
+      ],
+      "default": "content-center-aligned"
+    },
+    {
+      "type": "select",
+      "id": "desktop_media_position",
+      "label": "t:settings.media_position",
+      "options": [
+        {
+          "value": "left",
+          "label": "t:options.left"
+        },
+        {
+          "value": "right",
+          "label": "t:options.right"
+        }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "checkbox",
+      "id": "equal_columns",
+      "label": "t:settings.equal_columns",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "limit_details_width",
+      "label": "t:settings.limit_product_details_width",
+      "default": false,
+      "visible_if": "{{ section.settings.equal_columns }}"
+    },
+    {
+      "type": "range",
+      "id": "gap",
+      "label": "t:settings.gap",
+      "min": 0,
+      "max": 48,
+      "step": 4,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_sticky_add_to_cart",
+      "label": "t:settings.enable_sticky_add_to_cart",
+      "default": true
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    }
+  ],
+  "presets": []
+}
+{% endschema %}

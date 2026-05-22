@@ -1,0 +1,119 @@
+:root {
+  --insta-scroll-speed: 120s;
+  --insta-text-color: #000000;
+}
+
+.insta-gallery {
+  position: relative;
+  width: 100vw;
+  height: 90vh; /* Aumentado para dar mais ar */
+  min-height: 700px;
+  background-color: #ffffff;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Bloco central fixo */
+.insta-gallery__content {
+  position: absolute;
+  z-index: 10;
+  text-align: center;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(10px);
+  padding: 40px 60px;
+  border: 1px solid rgba(0,0,0,0.05);
+}
+
+.insta-gallery__title {
+  font-family: Georgia, serif;
+  font-size: 2rem;
+  font-weight: 300;
+  margin: 0 0 15px;
+  letter-spacing: -0.01em;
+  color: var(--insta-text-color);
+}
+
+.insta-gallery__link {
+  font-family: "Helvetica", sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-decoration: none;
+  color: var(--insta-text-color);
+  border-bottom: 1px solid var(--insta-text-color);
+  padding-bottom: 4px;
+  pointer-events: auto;
+  font-weight: 400;
+  transition: opacity 0.3s ease;
+}
+
+.insta-gallery__link:hover { opacity: 0.6; }
+
+/* Track de movimento */
+.insta-gallery__track-wrapper {
+  display: flex;
+  width: max-content;
+}
+
+.insta-gallery__track {
+  display: flex;
+  gap: 15vw; /* Gap dinâmico para garantir separação */
+  align-items: center;
+  padding: 60px 0;
+  animation: instaMarquee var(--insta-scroll-speed) linear infinite;
+}
+
+.insta-item {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.insta-item img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  object-fit: cover;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.03);
+}
+
+/* OFFSET DESCONSTRUÍDO REFINADO (Evita colisões) */
+.insta-item:nth-child(even) {
+  transform: translateY(-80px);
+}
+
+.insta-item:nth-child(odd) {
+  transform: translateY(80px);
+}
+
+/* Variedade de Tamanhos */
+.insta-item:nth-child(3n+1) img { height: 500px; width: 350px; }
+.insta-item:nth-child(3n+2) img { height: 400px; width: 400px; }
+.insta-item:nth-child(3n+3) img { height: 350px; width: 500px; }
+
+@keyframes instaMarquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); } 
+}
+
+/* Mobile: Limpo e Delicado */
+@media screen and (max-width: 749px) {
+  .insta-gallery { height: 60vh; min-height: 450px; }
+  .insta-gallery__content { padding: 25px 30px; width: 80%; }
+  .insta-gallery__title { font-size: 1.4rem; }
+  
+  .insta-gallery__track { 
+    gap: 100px; /* Maior separação no mobile */
+    padding: 30px 0;
+  }
+  
+  .insta-item:nth-child(even) { transform: translateY(-40px); }
+  .insta-item:nth-child(odd) { transform: translateY(40px); }
+
+  .insta-item:nth-child(3n+1) img { height: 280px; width: 190px; }
+  .insta-item:nth-child(3n+2) img { height: 220px; width: 220px; }
+  .insta-item:nth-child(3n+3) img { height: 180px; width: 240px; }
+}
+
